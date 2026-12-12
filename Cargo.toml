@@ -15,6 +15,7 @@ members = [
   "stratosphere",
   "stratosphere-core",
   "stratosphere-generator",
+  "swaybridge",
   "wtt",
 ]
 
@@ -36,6 +37,7 @@ clap = { version = "4.6", features = ["derive"] }
 cmd-proc = { version = "0.7.0", path = "cmd-proc" }
 comfy-table = "7"
 env_logger = "0.11"
+ffmpeg-next = { version = "9", default-features = false, features = ["codec", "format", "software-scaling"] }
 git-proc = { version = "0.7.0", path = "git-proc" }
 google-cloud-auth = "1"
 google-cloud-gax = "1"
@@ -46,6 +48,7 @@ http = "1.4"
 indoc = "2"
 itertools = "0.14"
 log = "0.4"
+memmap2 = "0.9"
 typed-reqwest = { version = "0.2.0", path = "typed-reqwest" }
 nom = "8"
 nom-language = "0.1"
@@ -81,6 +84,9 @@ toml_edit = "0.25"
 tower = { version = "0.5", features = ["limit"], default-features = false }
 tower-service = "0.3"
 tracing = "0.1"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 futures-util = { version = "0.3", default-features = false }
 url = { version = "2.5", features = ["serde"] }
 walkdir = "2.5"

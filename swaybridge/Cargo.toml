@@ -1,0 +1,40 @@
+[package]
+name = "swaybridge"
+version = "0.0.1"
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Stream Sway virtual outputs to remote displays over SSH"
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/mbj/mrs/tree/main/swaybridge"
+keywords = ["sway", "ssh", "streaming", "wayland"]
+categories = ["command-line-utilities"]
+default-run = "swaybridge"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+cmd-proc.workspace = true
+env_logger.workspace = true
+ffmpeg-next.workspace = true
+log.workspace = true
+memmap2.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+comfy-table.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "process", "rt", "time"] }
+toml.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+
+[dev-dependencies]
+indoc.workspace = true
+
+[[bin]]
+name = "swaybridge"
