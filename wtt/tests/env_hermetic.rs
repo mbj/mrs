@@ -9,9 +9,9 @@
 //! `cmd_proc::Command::env` — never a process-global `std::env::set_var`.
 
 const GIT_DIR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GIT_DIR");
+    consteval::literal!(cmd_proc::EnvVariableName, "GIT_DIR");
 const GIT_INDEX_FILE: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GIT_INDEX_FILE");
+    consteval::literal!(cmd_proc::EnvVariableName, "GIT_INDEX_FILE");
 
 #[tokio::test]
 async fn list_ignores_ambient_git_environment() {

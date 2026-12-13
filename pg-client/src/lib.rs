@@ -34,25 +34,25 @@ pub struct Config {
 }
 
 pub const PGAPPNAME: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGAPPNAME");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGAPPNAME");
 pub const PGCHANNELBINDING: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGCHANNELBINDING");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGCHANNELBINDING");
 pub const PGDATABASE: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGDATABASE");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGDATABASE");
 pub const PGHOST: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGHOST");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGHOST");
 pub const PGHOSTADDR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGHOSTADDR");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGHOSTADDR");
 pub const PGPASSWORD: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGPASSWORD");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGPASSWORD");
 pub const PGPORT: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGPORT");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGPORT");
 pub const PGSSLMODE: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGSSLMODE");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGSSLMODE");
 pub const PGSSLROOTCERT: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGSSLROOTCERT");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGSSLROOTCERT");
 pub const PGUSER: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGUSER");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGUSER");
 
 impl serde::Serialize for Config {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -100,9 +100,9 @@ impl Config {
     ///     },
     ///     session: Session {
     ///         application_name: None,
-    ///         database: Database::from_static_or_panic("some-database"),
+    ///         database: consteval::literal!(Database, "some-database"),
     ///         password: None,
-    ///         user: User::from_static_or_panic("some-user"),
+    ///         user: consteval::literal!(User, "some-user"),
     ///     },
     ///     ssl_mode: SslMode::VerifyFull,
     ///     ssl_root_cert: None,
@@ -150,9 +150,9 @@ impl Config {
     ///     },
     ///     session: Session {
     ///         application_name: None,
-    ///         database: Database::from_static_or_panic("mydb"),
+    ///         database: consteval::literal!(Database, "mydb"),
     ///         password: None,
-    ///         user: User::from_static_or_panic("user"),
+    ///         user: consteval::literal!(User, "user"),
     ///     },
     ///     ssl_mode: SslMode::Disable,
     ///     ssl_root_cert: None,
@@ -173,9 +173,9 @@ impl Config {
     ///     },
     ///     session: Session {
     ///         application_name: None,
-    ///         database: Database::from_static_or_panic("mydb"),
+    ///         database: consteval::literal!(Database, "mydb"),
     ///         password: None,
-    ///         user: User::from_static_or_panic("user"),
+    ///         user: consteval::literal!(User, "user"),
     ///     },
     ///     ssl_mode: SslMode::Disable,
     ///     ssl_root_cert: None,
@@ -454,8 +454,8 @@ mod test {
     use pretty_assertions::assert_eq;
     use std::str::FromStr;
 
-    const TEST_DATABASE: Database = Database::from_static_or_panic("some-database");
-    const TEST_USER: User = User::from_static_or_panic("some-user");
+    const TEST_DATABASE: Database = consteval::literal!(Database, "some-database");
+    const TEST_USER: User = consteval::literal!(User, "some-user");
 
     fn assert_config(expected: serde_json::Value, config: &Config) {
         assert_eq!(expected, serde_json::to_value(config).unwrap());

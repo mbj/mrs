@@ -1,0 +1,15 @@
+[package]
+name = "consteval"
+version = "1.0.0"
+edition.workspace = true
+authors.workspace = true
+rust-version = "1.85"
+description = "Values guaranteed to be evaluated at compile time, wherever they are used"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/mbj/mrs/tree/main/consteval"
+keywords = ["const", "consteval", "literal", "validation", "compile-time"]
+categories = ["rust-patterns", "no-std"]
+
+[lints]
+workspace = true

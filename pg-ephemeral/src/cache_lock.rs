@@ -138,13 +138,13 @@ fn lock_path(image_name: &ociman::reference::Name) -> Option<std::path::PathBuf>
 }
 
 const XDG_RUNTIME_DIR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("XDG_RUNTIME_DIR");
+    consteval::literal!(cmd_proc::EnvVariableName, "XDG_RUNTIME_DIR");
 
 const XDG_STATE_HOME: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("XDG_STATE_HOME");
+    consteval::literal!(cmd_proc::EnvVariableName, "XDG_STATE_HOME");
 
 const XDG_CACHE_HOME: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("XDG_CACHE_HOME");
+    consteval::literal!(cmd_proc::EnvVariableName, "XDG_CACHE_HOME");
 
 /// Per-user base directory for lock files. Prefers the runtime dir
 /// (`$XDG_RUNTIME_DIR`, mode 0700), falling back to the state then cache dir —

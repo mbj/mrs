@@ -5,7 +5,7 @@ use sqlx::Row as _;
 use sqlx::SqlSafeStr as _;
 
 const TEST_DATABASE: pg_client::Database =
-    pg_client::Database::from_static_or_panic("some-database");
+    consteval::literal!(pg_client::Database, "some-database");
 
 async fn setup_partitioned_events(config: &pg_client::Config, cross_schema: bool) {
     let schema_q2 = if cross_schema { "analytics" } else { "public" };
@@ -233,7 +233,7 @@ fn definition(backend: ociman::Backend) -> pg_ephemeral::Definition {
     .wait_available_timeout(std::time::Duration::from_secs(30))
 }
 
-const TEST_USER: pg_client::User = pg_client::User::from_static_or_panic("some-user");
+const TEST_USER: pg_client::User = consteval::literal!(pg_client::User, "some-user");
 
 #[tokio::test]
 async fn test_with_sqlx_connection() {

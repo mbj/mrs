@@ -17,6 +17,7 @@ test-utils = []
 workspace = true
 
 [dependencies]
+consteval.workspace = true
 futures-util.workspace = true
 http.workspace = true
 nom.workspace = true

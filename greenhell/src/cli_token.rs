@@ -26,11 +26,11 @@ const TOKEN_PREFIXES: &[&str] = &[
 
 /// `GH_TOKEN` environment variable name.
 const GH_TOKEN: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GH_TOKEN");
+    consteval::literal!(cmd_proc::EnvVariableName, "GH_TOKEN");
 
 /// `GITHUB_TOKEN` environment variable name.
 const GITHUB_TOKEN: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GITHUB_TOKEN");
+    consteval::literal!(cmd_proc::EnvVariableName, "GITHUB_TOKEN");
 
 /// A validated GitHub token.
 ///

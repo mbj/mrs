@@ -18,10 +18,18 @@
   `ContainerScriptBuildDirCleanup`. The latter is returned when removing the
   build directory fails after a failed build, and carries the build error as
   `cause`.
+- `from_static_or_panic` on `InstanceName`, `seed::SeedName` and
+  `session::Name` is no longer public: outside a `const` it panicked at runtime
+  on an invalid value. Use `consteval::literal!(Type, "text")` instead: it
+  validates the text at compile time wherever it is used, so an invalid literal
+  fails the build. Runtime strings keep going through `str::parse`. Session
+  names keep `session_name!`.
 
 ### Changed
 
 - Raised minimum supported Rust version to 1.100.
+- `session_name!` always evaluates at compile time, so an invalid session name
+  fails the build wherever the macro is used, not only in a `const`.
 
 ### Fixed
 

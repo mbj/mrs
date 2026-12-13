@@ -184,7 +184,7 @@ pub enum CacheStatus {
 /// Static `pg-ephemeral` path component used as the second-to-last
 /// segment of every cache image reference. Validated at compile time.
 const PG_EPHEMERAL_COMPONENT: ociman::reference::PathComponent =
-    ociman::reference::PathComponent::from_static_or_panic("pg-ephemeral");
+    consteval::literal!(ociman::reference::PathComponent, "pg-ephemeral");
 
 /// Build the `Name` portion (everything but the tag) of a cache image
 /// reference for an instance.
@@ -376,11 +376,12 @@ impl SeedName {
     ///
     /// # Panics
     ///
-    /// Panics if the input is empty, exceeds [`SEED_NAME_MAX_LENGTH`],
-    /// contains non-lowercase-alphanumeric/dash characters,
-    /// or starts/ends with a dash.
+    /// Panics if the input is empty, exceeds [`SEED_NAME_MAX_LENGTH`], contains
+    /// non-lowercase-alphanumeric/dash characters, or starts/ends with a dash.
+    /// Only the `consteval::Construct` impl calls this, at compile time,
+    /// so the panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_seed_name(input) {
             Some(error) => panic!("{}", error.message()),
             None => Self(std::borrow::Cow::Borrowed(input)),
@@ -392,6 +393,20 @@ impl SeedName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for SeedName {
+    type Raw = &'static str;
+}
+
+/// Creates a new seed name from a literal, usually written as
+/// `consteval::literal!(SeedName, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if it is empty, exceeds [`SEED_NAME_MAX_LENGTH`], contains
+/// non-lowercase-alphanumeric/dash characters, or starts/ends with a dash.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for SeedName {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl std::fmt::Display for SeedName {
@@ -1191,13 +1206,13 @@ mod test {
     fn try_from_string_valid() {
         assert_eq!(
             SeedName::try_from("valid-name".to_string()),
-            Ok(SeedName::from_static_or_panic("valid-name"))
+            Ok(consteval::literal!(SeedName, "valid-name"))
         );
     }
 
     #[test]
     fn from_static_or_panic_works() {
-        const NAME: SeedName = SeedName::from_static_or_panic("my-seed");
+        const NAME: SeedName = consteval::literal!(SeedName, "my-seed");
         assert_eq!(NAME.as_str(), "my-seed");
     }
 

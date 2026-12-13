@@ -519,8 +519,8 @@ pub struct PathComponent(std::borrow::Cow<'static, str>);
 ///
 /// Returns the number of bytes consumed from the start of `input`. The
 /// callers split:
-/// - [`PathComponent::from_static_or_panic`] requires the full input to be
-///   consumed (rejects trailing data).
+/// - [`PathComponent`]'s `consteval::Construct` impl requires the full
+///   input to be consumed (rejects trailing data).
 /// - [`PathComponent`]'s `Parse` impl uses the consumed length as the nom
 ///   match boundary, leaving the remainder for the next combinator.
 ///
@@ -587,15 +587,31 @@ impl PathComponent {
     /// # Panics
     ///
     /// Panics if `input` is not a valid path component, or if it contains
-    /// trailing bytes that cannot be consumed by the grammar.
+    /// trailing bytes that cannot be consumed by the grammar. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match consume_path_component(input) {
             Ok(consumed) if consumed == input.len() => Self(std::borrow::Cow::Borrowed(input)),
             Ok(_) => panic!("path component has trailing input"),
             Err(message) => panic!("{}", message),
         }
     }
+}
+
+impl ::consteval::FromLiteral for PathComponent {
+    type Raw = &'static str;
+}
+
+/// Creates a [`PathComponent`] from a literal, usually written as
+/// `consteval::literal!(PathComponent, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if it is not a valid path component or has trailing bytes
+/// the grammar cannot consume.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for PathComponent {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl AsRef<str> for PathComponent {
@@ -1201,12 +1217,12 @@ mod tests {
     fn test_path_component_from_static_or_panic_const_context() {
         // Exercise the const constructor in a const context — this would
         // fail at compile time if the grammar rejected the input.
-        const PLAIN: PathComponent = PathComponent::from_static_or_panic("alpine");
-        const WITH_DASH: PathComponent = PathComponent::from_static_or_panic("pg-ephemeral");
-        const WITH_UNDERSCORE: PathComponent = PathComponent::from_static_or_panic("foo_bar");
-        const WITH_DOT: PathComponent = PathComponent::from_static_or_panic("foo.bar");
+        const PLAIN: PathComponent = consteval::literal!(PathComponent, "alpine");
+        const WITH_DASH: PathComponent = consteval::literal!(PathComponent, "pg-ephemeral");
+        const WITH_UNDERSCORE: PathComponent = consteval::literal!(PathComponent, "foo_bar");
+        const WITH_DOT: PathComponent = consteval::literal!(PathComponent, "foo.bar");
         const WITH_DOUBLE_UNDERSCORE: PathComponent =
-            PathComponent::from_static_or_panic("foo__bar");
+            consteval::literal!(PathComponent, "foo__bar");
 
         assert_eq!(PLAIN.as_str(), "alpine");
         assert_eq!(WITH_DASH.as_str(), "pg-ephemeral");

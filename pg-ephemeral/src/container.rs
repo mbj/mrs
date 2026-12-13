@@ -154,19 +154,19 @@ pub enum AttachSessionError {
 const PG_CONTAINER_PORT: u16 = 5432;
 
 const ENV_POSTGRES_PASSWORD: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("POSTGRES_PASSWORD");
+    consteval::literal!(cmd_proc::EnvVariableName, "POSTGRES_PASSWORD");
 const ENV_POSTGRES_USER: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("POSTGRES_USER");
+    consteval::literal!(cmd_proc::EnvVariableName, "POSTGRES_USER");
 const ENV_PGDATA: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PGDATA");
+    consteval::literal!(cmd_proc::EnvVariableName, "PGDATA");
 const ENV_PG_EPHEMERAL_SSL_DIR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PG_EPHEMERAL_SSL_DIR");
+    consteval::literal!(cmd_proc::EnvVariableName, "PG_EPHEMERAL_SSL_DIR");
 const ENV_PG_EPHEMERAL_CA_CERT_PEM: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PG_EPHEMERAL_CA_CERT_PEM");
+    consteval::literal!(cmd_proc::EnvVariableName, "PG_EPHEMERAL_CA_CERT_PEM");
 const ENV_PG_EPHEMERAL_SERVER_CERT_PEM: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PG_EPHEMERAL_SERVER_CERT_PEM");
+    consteval::literal!(cmd_proc::EnvVariableName, "PG_EPHEMERAL_SERVER_CERT_PEM");
 const ENV_PG_EPHEMERAL_SERVER_KEY_PEM: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PG_EPHEMERAL_SERVER_KEY_PEM");
+    consteval::literal!(cmd_proc::EnvVariableName, "PG_EPHEMERAL_SERVER_KEY_PEM");
 
 const SSL_DIR: &str = "/var/lib/postgresql";
 
@@ -174,25 +174,29 @@ const SSL_DIR: &str = "/var/lib/postgresql";
 // as `static` (not `const`) so references can outlive the use site and feed
 // into the effective-parameters map without cloning.
 static PARAM_SSL: pg_client::parameter::Name =
-    pg_client::parameter::Name::from_static_or_panic("ssl");
+    consteval::literal!(pg_client::parameter::Name, "ssl");
 static PARAM_SSL_CERT_FILE: pg_client::parameter::Name =
-    pg_client::parameter::Name::from_static_or_panic("ssl_cert_file");
+    consteval::literal!(pg_client::parameter::Name, "ssl_cert_file");
 static PARAM_SSL_KEY_FILE: pg_client::parameter::Name =
-    pg_client::parameter::Name::from_static_or_panic("ssl_key_file");
+    consteval::literal!(pg_client::parameter::Name, "ssl_key_file");
 static PARAM_SSL_CA_FILE: pg_client::parameter::Name =
-    pg_client::parameter::Name::from_static_or_panic("ssl_ca_file");
+    consteval::literal!(pg_client::parameter::Name, "ssl_ca_file");
 
 // Parameter values for SSL. Paths are kept as full literals (rather than
 // composed from SSL_DIR at runtime) so the construction is const and
 // infallible. Keep in sync with SSL_DIR.
 static VALUE_ON: pg_client::parameter::Value =
-    pg_client::parameter::Value::from_static_or_panic("on");
-static VALUE_SSL_CERT_PATH: pg_client::parameter::Value =
-    pg_client::parameter::Value::from_static_or_panic("/var/lib/postgresql/server.crt");
-static VALUE_SSL_KEY_PATH: pg_client::parameter::Value =
-    pg_client::parameter::Value::from_static_or_panic("/var/lib/postgresql/server.key");
+    consteval::literal!(pg_client::parameter::Value, "on");
+static VALUE_SSL_CERT_PATH: pg_client::parameter::Value = consteval::literal!(
+    pg_client::parameter::Value,
+    "/var/lib/postgresql/server.crt"
+);
+static VALUE_SSL_KEY_PATH: pg_client::parameter::Value = consteval::literal!(
+    pg_client::parameter::Value,
+    "/var/lib/postgresql/server.key"
+);
 static VALUE_SSL_CA_PATH: pg_client::parameter::Value =
-    pg_client::parameter::Value::from_static_or_panic("/var/lib/postgresql/root.crt");
+    consteval::literal!(pg_client::parameter::Value, "/var/lib/postgresql/root.crt");
 
 // Custom entrypoint script for SSL boots. Writes the generated CA/server
 // cert/key PEMs from env variables to disk with the right ownership and
@@ -262,7 +266,10 @@ impl Container {
                     .as_ref()
                     .parse::<cmd_proc::EnvVariableValue>()?,
             )
-            .environment_variable(ENV_PGDATA, "/var/lib/pg-ephemeral")
+            .environment_variable(
+                ENV_PGDATA,
+                consteval::literal!(cmd_proc::EnvVariableValue, PGDATA),
+            )
             .publish(ociman::Publish::tcp(PG_CONTAINER_PORT).host_ip(host_ip));
 
         if definition.remove {
@@ -286,7 +293,10 @@ impl Container {
                 .argument(SSL_FILE_STAGING_SCRIPT)
                 .argument("--")
                 .argument("postgres")
-                .environment_variable(ENV_PG_EPHEMERAL_SSL_DIR, SSL_DIR)
+                .environment_variable(
+                    ENV_PG_EPHEMERAL_SSL_DIR,
+                    consteval::literal!(cmd_proc::EnvVariableValue, SSL_DIR),
+                )
                 .environment_variable(
                     ENV_PG_EPHEMERAL_CA_CERT_PEM,
                     bundle.ca_cert_pem.parse::<cmd_proc::EnvVariableValue>()?,
@@ -585,8 +595,8 @@ impl Container {
     pub(crate) async fn exec_pgbench(&self, arguments: &[String]) -> Result<(), Error> {
         let mut env = self.container_client_config().pg_env()?;
         env.insert(
-            cmd_proc::EnvVariableName::from_static_or_panic("PGHOST"),
-            cmd_proc::EnvVariableValue::from_static_or_panic("/var/run/postgresql"),
+            consteval::literal!(cmd_proc::EnvVariableName, "PGHOST"),
+            consteval::literal!(cmd_proc::EnvVariableValue, "/var/run/postgresql"),
         );
         self.container
             .exec("pgbench")

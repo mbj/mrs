@@ -23,6 +23,7 @@ test-utils = []
 [dependencies]
 clap = { workspace = true, optional = true }
 cmd-proc.workspace = true
+consteval.workspace = true
 indoc = { workspace = true, optional = true }
 log = { workspace = true, optional = true }
 nom.workspace = true

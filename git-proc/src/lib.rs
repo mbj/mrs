@@ -103,7 +103,8 @@ macro_rules! impl_env_policy {
 /// Invocation: `pub struct $name, $error($inner), "$invalid"`.
 ///
 /// Generated:
-/// - `$vis struct $name(Cow<'static, str>)` with `as_str` / `from_static_or_panic`
+/// - `$vis struct $name(Cow<'static, str>)` with `as_str`
+/// - `consteval::FromLiteral` / `Construct`, for `consteval::literal!`
 /// - `Display`, `AsRef<OsStr>`, `FromStr`, `TryFrom<String>`
 /// - `serde::Serialize` and `serde::Deserialize` (validating via `try_from = "String"`)
 /// - `$vis struct $error(pub $inner)` — a transparent `thiserror::Error`
@@ -137,12 +138,25 @@ macro_rules! cow_str_newtype {
                 &self.0
             }
 
-            /// Constructs from a static string, panicking if invalid.
+            /// Constructs from a static string, panicking if invalid. Only the
+            /// `consteval::Construct` impl calls this, at compile time, so the panic is always
+            /// a compile error.
             #[must_use]
-            pub const fn from_static_or_panic(input: &'static str) -> Self {
+            const fn from_static_or_panic(input: &'static str) -> Self {
                 assert!(Self::validate(input).is_ok(), $invalid);
                 Self(::std::borrow::Cow::Borrowed(input))
             }
+        }
+
+        impl ::consteval::FromLiteral for $name {
+            type Raw = &'static str;
+        }
+
+        /// Constructs from a literal, usually written as
+        /// `consteval::literal!(Type, "…")`. The literal is validated at compile
+        /// time wherever this is called, so an invalid one fails the build.
+        impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for $name {
+            const VALUE: Self = Self::from_static_or_panic(L::VALUE);
         }
 
         impl ::std::fmt::Display for $name {

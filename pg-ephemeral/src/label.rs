@@ -21,23 +21,23 @@ pub struct SeedEntry {
     pub hash: Option<SeedHash>,
 }
 
-pub const IMAGE_KEY: label::Key = label::Key::from_static_or_panic("pg-ephemeral.image");
-pub const INSTANCE_KEY: label::Key = label::Key::from_static_or_panic("pg-ephemeral.instance");
-pub const SEEDS_KEY: label::Key = label::Key::from_static_or_panic("pg-ephemeral.seeds");
-pub const SESSION_KEY: label::Key = label::Key::from_static_or_panic("pg-ephemeral.session");
+pub const IMAGE_KEY: label::Key = consteval::literal!(label::Key, "pg-ephemeral.image");
+pub const INSTANCE_KEY: label::Key = consteval::literal!(label::Key, "pg-ephemeral.instance");
+pub const SEEDS_KEY: label::Key = consteval::literal!(label::Key, "pg-ephemeral.seeds");
+pub const SESSION_KEY: label::Key = consteval::literal!(label::Key, "pg-ephemeral.session");
 pub const SSL_CA_CERT_PEM_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.ssl.ca-cert-pem");
+    consteval::literal!(label::Key, "pg-ephemeral.ssl.ca-cert-pem");
 pub const SSL_HOSTNAME_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.ssl.hostname");
+    consteval::literal!(label::Key, "pg-ephemeral.ssl.hostname");
 pub const SUPERUSER_APPLICATION_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.superuser.application");
+    consteval::literal!(label::Key, "pg-ephemeral.superuser.application");
 pub const SUPERUSER_DATABASE_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.superuser.database");
+    consteval::literal!(label::Key, "pg-ephemeral.superuser.database");
 pub const SUPERUSER_PASSWORD_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.superuser.password");
+    consteval::literal!(label::Key, "pg-ephemeral.superuser.password");
 pub const SUPERUSER_USER_KEY: label::Key =
-    label::Key::from_static_or_panic("pg-ephemeral.superuser.user");
-pub const VERSION_KEY: label::Key = label::Key::from_static_or_panic("pg-ephemeral.version");
+    consteval::literal!(label::Key, "pg-ephemeral.superuser.user");
+pub const VERSION_KEY: label::Key = consteval::literal!(label::Key, "pg-ephemeral.version");
 
 /// Errors produced by [`apply`] when one of the metadata values cannot be
 /// stored as a label.

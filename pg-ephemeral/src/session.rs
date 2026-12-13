@@ -30,20 +30,22 @@ impl Name {
     /// name.
     pub const OCI_PREFIX: &'static str = "pg-ephemeral-session-";
 
-    /// Validated session name for `'static` inputs, usable in `const`
-    /// context.
+    /// Validated session name for `'static` inputs.
     ///
-    /// `oci_name` must be `name` prefixed with [`Self::OCI_PREFIX`]. Callers
-    /// should not spell it out — the [`session_name!`](crate::session_name)
-    /// macro derives it from `name`, so the two cannot drift apart.
+    /// `oci_name` must be `name` prefixed with [`Self::OCI_PREFIX`], and
+    /// `container_name` is `oci_name` already validated as a container name.
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if `name` is not a valid session name or `oci_name` is not
-    /// its prefixed form.
+    /// Panics if `name` is not a valid session name or `oci_name` is not its
+    /// prefixed form. Only the `consteval::Construct` impl calls this, at
+    /// compile time, so the panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(name: &'static str, oci_name: &'static str) -> Self {
+    const fn from_static_or_panic(
+        name: &'static str,
+        oci_name: &'static str,
+        container_name: ociman::ContainerName,
+    ) -> Self {
         assert!(!name.is_empty(), "Session name cannot be empty");
         assert!(
             name.as_bytes()[0].is_ascii_alphanumeric(),
@@ -58,7 +60,7 @@ impl Name {
         // covered by validating `oci_name`, of which `name` is a suffix.
         Self {
             name: Cow::Borrowed(name),
-            container_name: ociman::ContainerName::from_static_or_panic(oci_name),
+            container_name,
         }
     }
 
@@ -73,6 +75,36 @@ impl Name {
     pub fn container_name(&self) -> &ociman::ContainerName {
         &self.container_name
     }
+}
+
+impl ::consteval::FromLiteral for Name {
+    /// The name and the OCI container name, which must be the name prefixed
+    /// with [`Name::OCI_PREFIX`].
+    type Raw = (&'static str, &'static str);
+}
+
+/// Creates a session name from a literal pair of the name and the OCI
+/// container name.
+///
+/// Callers should not spell the OCI name out — the
+/// [`session_name!`](crate::session_name) macro derives it from the name, so
+/// the two cannot drift apart. Both are validated at compile time wherever
+/// `literal!` or `session_name!` is used, so an invalid name fails the build.
+impl<L: ::consteval::Literal<(&'static str, &'static str)>> ::consteval::Construct<L> for Name {
+    const VALUE: Self = Self::from_static_or_panic(
+        L::VALUE.0,
+        L::VALUE.1,
+        <ociman::ContainerName as ::consteval::Construct<OciName<L>>>::VALUE,
+    );
+}
+
+/// The OCI name of a session name literal `L`, as a container name literal.
+struct OciName<L>(core::marker::PhantomData<L>);
+
+impl<L: ::consteval::Literal<(&'static str, &'static str)>> ::consteval::Literal<&'static str>
+    for OciName<L>
+{
+    const VALUE: &'static str = L::VALUE.1;
 }
 
 impl std::str::FromStr for Name {
@@ -121,11 +153,12 @@ const fn is_prefixed_form(name: &str, oci_name: &str) -> bool {
     true
 }
 
-/// Construct a [`Name`] from a string literal at compile time.
+/// Construct a [`Name`] from a string literal at compile time, wherever the
+/// macro is used.
 ///
 /// The OCI container name is derived from the literal via [`concat!`], so it
 /// cannot drift from the user-facing name. The prefix is spelled out here
-/// because `concat!` only accepts literals — [`Name::from_static_or_panic`]
+/// because `concat!` only accepts literals — the [`Name`] `Construct` impl
 /// checks it against [`Name::OCI_PREFIX`], so a change to the constant breaks
 /// every call site at compile time rather than silently.
 ///
@@ -140,9 +173,9 @@ const fn is_prefixed_form(name: &str, oci_name: &str) -> bool {
 #[macro_export]
 macro_rules! session_name {
     ($name:literal) => {
-        $crate::session::Name::from_static_or_panic(
-            $name,
-            ::core::concat!("pg-ephemeral-session-", $name),
+        $crate::consteval::literal!(
+            $crate::session::Name,
+            ($name, ::core::concat!("pg-ephemeral-session-", $name))
         )
     };
 }
@@ -411,30 +444,40 @@ mod tests {
     #[test]
     #[should_panic(expected = "Session name cannot be empty")]
     fn name_from_static_or_panic_rejects_empty() {
-        let _ = crate::session_name!("");
+        let _ = Name::from_static_or_panic(
+            "",
+            "pg-ephemeral-session-",
+            consteval::literal!(ociman::ContainerName, "pg-ephemeral-session-foo"),
+        );
     }
 
     #[test]
     #[should_panic(expected = "Session name must start with an ASCII alphanumeric")]
     fn name_from_static_or_panic_rejects_leading_dash() {
-        let _ = crate::session_name!("-foo");
-    }
-
-    #[test]
-    #[should_panic(expected = "Container name may only contain")]
-    fn name_from_static_or_panic_rejects_invalid_character() {
-        let _ = crate::session_name!("foo bar");
+        let _ = Name::from_static_or_panic(
+            "-foo",
+            "pg-ephemeral-session--foo",
+            consteval::literal!(ociman::ContainerName, "pg-ephemeral-session-foo"),
+        );
     }
 
     #[test]
     #[should_panic(expected = "OCI name is not the session name prefixed")]
     fn name_from_static_or_panic_rejects_unprefixed_oci_name() {
-        let _ = Name::from_static_or_panic("foo", "foo");
+        let _ = Name::from_static_or_panic(
+            "foo",
+            "foo",
+            consteval::literal!(ociman::ContainerName, "pg-ephemeral-session-foo"),
+        );
     }
 
     #[test]
     #[should_panic(expected = "OCI name is not the session name prefixed")]
     fn name_from_static_or_panic_rejects_mismatched_oci_name() {
-        let _ = Name::from_static_or_panic("foo", "pg-ephemeral-session-bar");
+        let _ = Name::from_static_or_panic(
+            "foo",
+            "pg-ephemeral-session-bar",
+            consteval::literal!(ociman::ContainerName, "pg-ephemeral-session-foo"),
+        );
     }
 }

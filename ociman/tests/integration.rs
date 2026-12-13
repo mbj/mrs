@@ -1,7 +1,7 @@
 use indoc::indoc;
 
 const ENV_TEST_VAR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("TEST_VAR");
+    consteval::literal!(cmd_proc::EnvVariableName, "TEST_VAR");
 
 /// Helper function to create a Definition with .remove() automatically set
 /// to prevent container leaks in tests.
@@ -50,7 +50,10 @@ async fn test_container_with_env_vars() {
     let definition = alpine_test_definition(&backend)
         .entrypoint("sh")
         .arguments(["-c", "echo $TEST_VAR"])
-        .environment_variable(ENV_TEST_VAR, "test_value");
+        .environment_variable(
+            ENV_TEST_VAR,
+            consteval::literal!(cmd_proc::EnvVariableValue, "test_value"),
+        );
 
     let output = definition
         .run_foreground_capture_only_stdout()
@@ -260,7 +263,7 @@ async fn test_container_name_lands() {
     let backend = ociman::test_backend_setup!();
 
     const NAME: ociman::ContainerName =
-        ociman::ContainerName::from_static_or_panic("ociman-test-named-container");
+        consteval::literal!(ociman::ContainerName, "ociman-test-named-container");
 
     // Defensive: clear out any leftover container with that name from a prior
     // failed run. Errors are ignored — the container may not exist.
@@ -291,7 +294,7 @@ async fn test_run_detached_duplicate_name() {
     let backend = ociman::test_backend_setup!();
 
     const NAME: ociman::ContainerName =
-        ociman::ContainerName::from_static_or_panic("ociman-test-duplicate-name");
+        consteval::literal!(ociman::ContainerName, "ociman-test-duplicate-name");
 
     // Defensive: clear out any leftover container from a prior failed run.
     let _ = backend
@@ -333,10 +336,10 @@ async fn test_container_labels_roundtrip() {
 
     let backend = ociman::test_backend_setup!();
 
-    const MANAGED_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.managed");
-    const MANAGED_VALUE: label::Value = label::Value::from_static_or_panic("1");
-    const SESSION_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.session");
-    const SESSION_VALUE: label::Value = label::Value::from_static_or_panic("integration");
+    const MANAGED_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.managed");
+    const MANAGED_VALUE: label::Value = consteval::literal!(label::Value, "1");
+    const SESSION_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.session");
+    const SESSION_VALUE: label::Value = consteval::literal!(label::Value, "integration");
 
     let definition = alpine_test_definition(&backend)
         .entrypoint("sh")
@@ -371,14 +374,14 @@ async fn test_list_containers_by_label() {
     let backend = ociman::test_backend_setup!();
 
     const MARKER: label::Key =
-        label::Key::from_static_or_panic("ociman-test.list-containers-marker");
+        consteval::literal!(label::Key, "ociman-test.list-containers-marker");
     const SESSION: label::Key =
-        label::Key::from_static_or_panic("ociman-test.list-containers-session");
+        consteval::literal!(label::Key, "ociman-test.list-containers-session");
 
-    let marker_value = label::Value::from_static_or_panic("present");
-    let alpha = label::Value::from_static_or_panic("alpha");
-    let beta = label::Value::from_static_or_panic("beta");
-    let unknown = label::Value::from_static_or_panic("nonexistent");
+    let marker_value = consteval::literal!(label::Value, "present");
+    let alpha = consteval::literal!(label::Value, "alpha");
+    let beta = consteval::literal!(label::Value, "beta");
+    let unknown = consteval::literal!(label::Value, "nonexistent");
 
     // Sweep any leftover containers from a prior failed run sharing the marker.
     for mut container in backend
@@ -555,10 +558,10 @@ async fn test_image_labels_roundtrip() {
 
     let backend = ociman::test_backend_setup!();
 
-    const ROLE_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.role");
-    const ROLE_VALUE: label::Value = label::Value::from_static_or_panic("integration");
-    const BUILD_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.build");
-    const BUILD_VALUE: label::Value = label::Value::from_static_or_panic("1");
+    const ROLE_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.role");
+    const ROLE_VALUE: label::Value = consteval::literal!(label::Value, "integration");
+    const BUILD_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.build");
+    const BUILD_VALUE: label::Value = consteval::literal!(label::Value, "1");
 
     let reference: ociman::image::Reference =
         ociman::testing::test_reference("ociman-test-image-labels:latest");
@@ -587,7 +590,7 @@ async fn test_image_labels_roundtrip() {
     assert!(labels.contains_key(&ROLE_KEY));
     assert!(labels.contains_key(&BUILD_KEY));
 
-    let unknown = label::Key::from_static_or_panic("ociman-test.unknown");
+    let unknown = consteval::literal!(label::Key, "ociman-test.unknown");
     assert!(labels.get(&unknown).is_none());
 
     backend.remove_image_force(&built).await;
@@ -599,7 +602,7 @@ async fn test_image_labels_affect_content_hash() {
 
     let backend = ociman::test_backend_setup!();
 
-    const ROLE_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.role");
+    const ROLE_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.role");
 
     let dockerfile = alpine_dockerfile("RUN touch /label-hash-test\n");
 
@@ -611,11 +614,11 @@ async fn test_image_labels_affect_content_hash() {
 
     let with_label_a = without_label
         .clone()
-        .label(&ROLE_KEY, &label::Value::from_static_or_panic("a"));
+        .label(&ROLE_KEY, &consteval::literal!(label::Value, "a"));
 
     let with_label_b = without_label
         .clone()
-        .label(&ROLE_KEY, &label::Value::from_static_or_panic("b"));
+        .label(&ROLE_KEY, &consteval::literal!(label::Value, "b"));
 
     let reference_none = without_label.target_reference();
     let reference_a = with_label_a.target_reference();
@@ -634,7 +637,7 @@ async fn test_image_labels_affect_content_hash() {
     // Reconstructing with identical inputs must reproduce the same tag.
     let with_label_a_again = without_label
         .clone()
-        .label(&ROLE_KEY, &label::Value::from_static_or_panic("a"));
+        .label(&ROLE_KEY, &consteval::literal!(label::Value, "a"));
     assert_eq!(reference_a, with_label_a_again.target_reference());
 }
 
@@ -703,8 +706,8 @@ async fn test_commit_propagates_container_labels() {
 
     let backend = ociman::test_backend_setup!();
 
-    const TEST_KEY: label::Key = label::Key::from_static_or_panic("ociman-test.commit-propagation");
-    const TEST_VALUE: label::Value = label::Value::from_static_or_panic("propagated");
+    const TEST_KEY: label::Key = consteval::literal!(label::Key, "ociman-test.commit-propagation");
+    const TEST_VALUE: label::Value = consteval::literal!(label::Value, "propagated");
 
     let target: ociman::image::Reference =
         ociman::testing::test_reference("ociman-test-commit-labels:latest");

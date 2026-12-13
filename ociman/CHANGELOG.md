@@ -18,6 +18,12 @@
   `.status()` and the capture builders. See the `cmd-proc` changelog.
 - `ExecCommand::status()` renamed to `ExecCommand::run()`, matching
   `cmd_proc::Command::run()`.
+- `from_static_or_panic` on `ContainerName`, `label::Key`, `label::Value` and
+  `reference::PathComponent` is no longer public: outside a `const` it panicked
+  at runtime on an invalid value. Use `consteval::literal!(Type, "text")`
+  instead: it validates the text at compile time wherever it is used, so an
+  invalid literal fails the build. Runtime strings keep going through
+  `str::parse`.
 
 ### Changed
 

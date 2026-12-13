@@ -69,8 +69,8 @@ async fn test_bin_forwards_pg_env() {
         .arguments(["--image", "17", "bin", "--", "psql", "-c", "SELECT 1"])
         .working_directory(&dir.path)
         .env(
-            &cmd_proc::EnvVariableName::from_static_or_panic("PGSSLMODE"),
-            cmd_proc::EnvVariableValue::from_static_or_panic(MARKER),
+            &consteval::literal!(cmd_proc::EnvVariableName, "PGSSLMODE"),
+            consteval::literal!(cmd_proc::EnvVariableValue, MARKER),
         )
         .stdout_capture()
         .stderr_capture()

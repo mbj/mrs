@@ -17,7 +17,7 @@ pub use repo_name::{RepoName, RepoNameError};
 
 use std::path::PathBuf;
 
-pub const ORIGIN: Remote = Remote::Name(RemoteName::from_static_or_panic("origin"));
+pub const ORIGIN: Remote = Remote::Name(consteval::literal!(RemoteName, "origin"));
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

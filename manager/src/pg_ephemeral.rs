@@ -144,7 +144,7 @@ pub(crate) fn verify_and_collect_file(path: PathBuf) -> PathBuf {
 
 fn detect_target_platform() -> Platform {
     const CARGO_BUILD_TARGET: cmd_proc::EnvVariableName =
-        cmd_proc::EnvVariableName::from_static_or_panic("CARGO_BUILD_TARGET");
+        consteval::literal!(cmd_proc::EnvVariableName, "CARGO_BUILD_TARGET");
 
     let target_str = match CARGO_BUILD_TARGET.read() {
         Ok(value) => value.as_str().to_string(),

@@ -605,7 +605,7 @@ async fn wait_registry_ready(port: u16) {
 }
 
 const CONTAINERS_REGISTRIES_CONF: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("CONTAINERS_REGISTRIES_CONF");
+    consteval::literal!(cmd_proc::EnvVariableName, "CONTAINERS_REGISTRIES_CONF");
 
 /// Absolute path to the committed `registries.conf` fixture that marks the
 /// local test registry (`localhost:5000`) insecure.

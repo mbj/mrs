@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 const ENV_EXPECTED_PG_EPHEMERAL_VERSION: EnvVariableName =
-    EnvVariableName::from_static_or_panic("EXPECTED_PG_EPHEMERAL_VERSION");
+    consteval::literal!(EnvVariableName, "EXPECTED_PG_EPHEMERAL_VERSION");
 const PG_DEPENDENCY_VERSION: &str = "^8.0.0";
 const NODE_TYPES_DEV_DEPENDENCY_VERSION: &str = ">=20";
 const PG_TYPES_DEV_DEPENDENCY_VERSION: &str = "^8.0.0";

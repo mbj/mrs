@@ -393,9 +393,9 @@ pub struct Secondary;
 
 /// A validated media type token at a [`Primary`] or [`Secondary`] position.
 ///
-/// Build one with [`from_static_or_panic`](Self::from_static_or_panic) for a
-/// literal, or via [`FromStr`](std::str::FromStr) (`"application".parse()`) for a fallible runtime
-/// value.
+/// Build one with `consteval::literal!(Token<Primary>, "application")` for
+/// a literal, or via [`FromStr`](std::str::FromStr) (`"application".parse()`)
+/// for a fallible runtime value.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Token<Position>(
     std::borrow::Cow<'static, str>,
@@ -413,15 +413,29 @@ impl<Position> Token<Position> {
     ///
     /// # Panics
     ///
-    /// Panics if `value` is not a valid media type token. As a `const fn`, an
-    /// invalid literal fails at compile time (e.g. in a `const` initializer);
-    /// used at runtime it panics. Use [`FromStr`](std::str::FromStr) for a
-    /// fallible alternative.
+    /// Panics if `value` is not a valid media type token. Only the
+    /// `consteval::Construct` impl and the constants below call this, at
+    /// compile time, so the panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(value: &'static str) -> Self {
+    const fn from_static_or_panic(value: &'static str) -> Self {
         assert!(is_token(value), "invalid media type token");
         Self(std::borrow::Cow::Borrowed(value), std::marker::PhantomData)
     }
+}
+
+impl<Position> ::consteval::FromLiteral for Token<Position> {
+    type Raw = &'static str;
+}
+
+/// Creates a token from a literal, usually written as
+/// `consteval::literal!(Token<Primary>, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if it is not a valid media type token.
+impl<Position, L: ::consteval::Literal<&'static str>> ::consteval::Construct<L>
+    for Token<Position>
+{
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl PrimaryType {

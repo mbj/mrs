@@ -5,8 +5,8 @@
 //! ```
 //! use pg_client::parameter;
 //!
-//! let name = parameter::Name::from_static_or_panic("synchronous_commit");
-//! let value = parameter::Value::from_static_or_panic("off");
+//! let name = consteval::literal!(parameter::Name, "synchronous_commit");
+//! let value = consteval::literal!(parameter::Value, "off");
 //! ```
 //!
 //! These types model PG's GUC (Grand Unified Configuration) parameters in
@@ -53,11 +53,12 @@ impl Name {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if the name is empty, starts with an invalid character, or
-    /// contains any character outside the allowed set.
+    /// Panics if the name is empty, starts with an invalid character, or
+    /// contains any character outside the allowed set. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(name: &'static str) -> Self {
+    const fn from_static_or_panic(name: &'static str) -> Self {
         match validate_name(name) {
             Ok(()) => {}
             Err(NameError::Empty) => {
@@ -72,6 +73,20 @@ impl Name {
         }
         Self(Cow::Borrowed(name))
     }
+}
+
+impl ::consteval::FromLiteral for Name {
+    type Raw = &'static str;
+}
+
+/// Validated parameter name from a literal, usually written as
+/// `consteval::literal!(Name, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the name is empty, starts with an invalid character, or
+/// contains any character outside the allowed set.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for Name {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl AsRef<str> for Name {
@@ -112,12 +127,6 @@ impl TryFrom<String> for Name {
     }
 }
 
-impl From<&'static str> for Name {
-    fn from(name: &'static str) -> Self {
-        Self::from_static_or_panic(name)
-    }
-}
-
 const fn validate_name(name: &str) -> Result<(), NameError> {
     let bytes = name.as_bytes();
     if bytes.is_empty() {
@@ -145,7 +154,7 @@ const fn validate_name(name: &str) -> Result<(), NameError> {
 /// extension list is well under 1 KB) and well below kernel argv per-string
 /// limits.
 ///
-/// Keep the panic message in [`Value::from_static_or_panic`] in sync if this
+/// Keep the panic message in `Value::from_static_or_panic` in sync if this
 /// changes.
 pub const VALUE_MAX_LEN: usize = 4096;
 
@@ -174,11 +183,11 @@ impl Value {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if the value contains a NUL byte or exceeds
-    /// [`VALUE_MAX_LEN`] bytes.
+    /// Panics if the value contains a NUL byte or exceeds [`VALUE_MAX_LEN`]
+    /// bytes. Only the `consteval::Construct` impl calls this, at compile
+    /// time, so the panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(value: &'static str) -> Self {
+    const fn from_static_or_panic(value: &'static str) -> Self {
         match validate_value(value) {
             Ok(()) => {}
             Err(ValueError::ContainsNul { .. }) => {
@@ -190,6 +199,20 @@ impl Value {
         }
         Self(Cow::Borrowed(value))
     }
+}
+
+impl ::consteval::FromLiteral for Value {
+    type Raw = &'static str;
+}
+
+/// Validated parameter value from a literal, usually written as
+/// `consteval::literal!(Value, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the value contains a NUL byte or exceeds
+/// [`VALUE_MAX_LEN`] bytes.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for Value {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl AsRef<str> for Value {
@@ -225,12 +248,6 @@ impl TryFrom<String> for Value {
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         validate_value(&value).map(|()| Self(Cow::Owned(value)))
-    }
-}
-
-impl From<&'static str> for Value {
-    fn from(value: &'static str) -> Self {
-        Self::from_static_or_panic(value)
     }
 }
 
@@ -317,8 +334,8 @@ mod assignment_tests {
         assert_eq!(
             parse("work_mem=16MB").unwrap(),
             Assignment {
-                name: Name::from_static_or_panic("work_mem"),
-                value: Value::from_static_or_panic("16MB"),
+                name: consteval::literal!(Name, "work_mem"),
+                value: consteval::literal!(Value, "16MB"),
             }
         );
     }
@@ -328,8 +345,8 @@ mod assignment_tests {
         assert_eq!(
             parse("log_line_prefix=%m [%p] db=%d").unwrap(),
             Assignment {
-                name: Name::from_static_or_panic("log_line_prefix"),
-                value: Value::from_static_or_panic("%m [%p] db=%d"),
+                name: consteval::literal!(Name, "log_line_prefix"),
+                value: consteval::literal!(Value, "%m [%p] db=%d"),
             }
         );
     }
@@ -339,8 +356,8 @@ mod assignment_tests {
         assert_eq!(
             parse("pg_stat_statements.track=all").unwrap(),
             Assignment {
-                name: Name::from_static_or_panic("pg_stat_statements.track"),
-                value: Value::from_static_or_panic("all"),
+                name: consteval::literal!(Name, "pg_stat_statements.track"),
+                value: consteval::literal!(Value, "all"),
             }
         );
     }
@@ -350,8 +367,8 @@ mod assignment_tests {
         assert_eq!(
             parse("shared_preload_libraries=").unwrap(),
             Assignment {
-                name: Name::from_static_or_panic("shared_preload_libraries"),
-                value: Value::from_static_or_panic(""),
+                name: consteval::literal!(Name, "shared_preload_libraries"),
+                value: consteval::literal!(Value, ""),
             }
         );
     }

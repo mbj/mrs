@@ -28,10 +28,11 @@ impl EnvVariableName {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime otherwise,
-    /// if the name is empty or contains `=`.
+    /// Panics if the name is empty or contains `=`. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(name: &'static str) -> Self {
+    const fn from_static_or_panic(name: &'static str) -> Self {
         match validate_env_variable_name(name) {
             Ok(()) => {}
             Err(EnvVariableNameError::Empty) => {
@@ -120,6 +121,19 @@ impl EnvVariableName {
     }
 }
 
+impl ::consteval::FromLiteral for EnvVariableName {
+    type Raw = &'static str;
+}
+
+/// Validated environment variable name from a literal, usually written as
+/// `consteval::literal!(EnvVariableName, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the name is empty or contains `=`.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for EnvVariableName {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
+}
+
 impl AsRef<OsStr> for EnvVariableName {
     fn as_ref(&self) -> &OsStr {
         self.0.as_ref().as_ref()
@@ -168,7 +182,7 @@ const _: () = assert!(usize::BITS >= u16::BITS);
 
 /// Maximum byte length of a validated environment variable value.
 ///
-/// Keep panic messages in [`EnvVariableValue::from_static_or_panic`] in sync if this changes.
+/// Keep panic messages in `EnvVariableValue::from_static_or_panic` in sync if this changes.
 pub const ENV_VARIABLE_VALUE_MAX_LEN: usize = u16::MAX as usize;
 
 /// Validated environment variable value.
@@ -188,10 +202,12 @@ impl EnvVariableValue {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime otherwise,
-    /// if the value contains a NUL byte or exceeds [`ENV_VARIABLE_VALUE_MAX_LEN`] bytes.
+    /// Panics if the value contains a NUL byte or exceeds
+    /// [`ENV_VARIABLE_VALUE_MAX_LEN`] bytes. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(value: &'static str) -> Self {
+    const fn from_static_or_panic(value: &'static str) -> Self {
         match validate_env_variable_value(value) {
             Ok(()) => {}
             Err(EnvVariableValueError::ContainsNul { .. }) => {
@@ -203,6 +219,20 @@ impl EnvVariableValue {
         }
         Self(Cow::Borrowed(value))
     }
+}
+
+impl ::consteval::FromLiteral for EnvVariableValue {
+    type Raw = &'static str;
+}
+
+/// Validated environment variable value from a literal, usually written as
+/// `consteval::literal!(EnvVariableValue, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the value contains a NUL byte or exceeds
+/// [`ENV_VARIABLE_VALUE_MAX_LEN`] bytes.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for EnvVariableValue {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl AsRef<OsStr> for EnvVariableValue {
@@ -273,12 +303,6 @@ impl TryFrom<String> for EnvVariableValue {
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         validate_env_variable_value(&value).map(|()| Self(Cow::Owned(value)))
-    }
-}
-
-impl From<&'static str> for EnvVariableValue {
-    fn from(value: &'static str) -> Self {
-        Self::from_static_or_panic(value)
     }
 }
 
@@ -1054,14 +1078,14 @@ mod tests {
 
     #[test]
     fn test_env_variable_name_from_static_or_panic() {
-        const NAME: EnvVariableName = EnvVariableName::from_static_or_panic("PATH");
+        const NAME: EnvVariableName = consteval::literal!(EnvVariableName, "PATH");
         assert_eq!(NAME.as_str(), "PATH");
     }
 
     #[test]
     fn test_env_variable_name_read_not_present() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_ABSENT_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_ABSENT_VARIABLE");
         let error = NAME.read().unwrap_err();
         let EnvVariableReadError::NotPresent { name } = error else {
             panic!("expected NotPresent, got {error:?}");
@@ -1072,7 +1096,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_read_present() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_PRESENT_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_PRESENT_VARIABLE");
         unsafe { std::env::set_var(NAME.as_str(), "present-value") };
         assert_eq!(NAME.read().unwrap().as_str(), "present-value");
     }
@@ -1080,7 +1104,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_read_invalid_value() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_TOO_LONG_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_TOO_LONG_VARIABLE");
         let value = "a".repeat(ENV_VARIABLE_VALUE_MAX_LEN + 1);
         unsafe { std::env::set_var(NAME.as_str(), &value) };
         let error = NAME.read().unwrap_err();
@@ -1100,7 +1124,7 @@ mod tests {
     fn test_env_variable_name_read_not_unicode() {
         use std::os::unix::ffi::OsStrExt;
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_NOT_UNICODE_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_NOT_UNICODE_VARIABLE");
         let value = std::ffi::OsStr::from_bytes(&[0xff, 0xfe]);
         unsafe { std::env::set_var(NAME.as_str(), value) };
         let error = NAME.read().unwrap_err();
@@ -1113,7 +1137,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_is_present() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_PRESENT_FLAG");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_PRESENT_FLAG");
         assert!(!NAME.is_present());
         unsafe { std::env::set_var(NAME.as_str(), "anything") };
         assert!(NAME.is_present());
@@ -1122,7 +1146,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_load_from_str_success() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_PORT_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_PORT_VARIABLE");
         unsafe { std::env::set_var(NAME.as_str(), "8080") };
         assert_eq!(NAME.load_from_str::<u16>().unwrap(), 8080);
     }
@@ -1130,7 +1154,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_load_from_str_convert_error() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_BAD_PORT_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_BAD_PORT_VARIABLE");
         unsafe { std::env::set_var(NAME.as_str(), "not-a-number") };
         let error = NAME.load_from_str::<u16>().unwrap_err();
         let EnvVariableLoadError::Convert { name, .. } = error else {
@@ -1142,7 +1166,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_load_from_str_read_error() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_LOAD_ABSENT_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_LOAD_ABSENT_VARIABLE");
         let error = NAME.load_from_str::<u16>().unwrap_err();
         let EnvVariableLoadError::Read(EnvVariableReadError::NotPresent { name }) = error else {
             panic!("expected Read(NotPresent), got {error:?}");
@@ -1153,7 +1177,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_load_try_from_success() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_TRY_FROM_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_TRY_FROM_VARIABLE");
         unsafe { std::env::set_var(NAME.as_str(), "value") };
         let value: EnvVariableValue = NAME.load_try_from().unwrap();
         assert_eq!(value.as_str(), "value");
@@ -1181,7 +1205,7 @@ mod tests {
     #[test]
     fn test_env_variable_name_load_try_from_convert_error() {
         const NAME: EnvVariableName =
-            EnvVariableName::from_static_or_panic("CMD_PROC_TEST_TRY_FROM_BAD_VARIABLE");
+            consteval::literal!(EnvVariableName, "CMD_PROC_TEST_TRY_FROM_BAD_VARIABLE");
         unsafe { std::env::set_var(NAME.as_str(), "bar") };
         let error = NAME.load_try_from::<OnlyFoo>().unwrap_err();
         let EnvVariableLoadError::Convert { name, .. } = error else {

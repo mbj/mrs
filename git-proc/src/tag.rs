@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn test_from_static_or_panic() {
-        let tag = Tag::from_static_or_panic("v1.0.0");
+        let tag = consteval::literal!(Tag, "v1.0.0");
         assert_eq!(tag.as_str(), "v1.0.0");
     }
 

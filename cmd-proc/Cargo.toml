@@ -18,6 +18,7 @@ test-utils = []
 workspace = true
 
 [dependencies]
+consteval.workspace = true
 log.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["process", "io-util", "rt"] }

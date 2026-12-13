@@ -16,6 +16,14 @@
 - `.stdout_inherit()` / `.stderr_inherit()` renamed to `.stdout_to_stdout()` /
   `.stderr_to_stderr()`.
 - Remove `Command::status()` (use `.run()` instead).
+- `EnvVariableName::from_static_or_panic` and
+  `EnvVariableValue::from_static_or_panic` are no longer public: outside a
+  `const` they panicked at runtime on an invalid value. Use
+  `consteval::literal!(Type, "text")` instead: it validates the text at
+  compile time wherever it is used, so an invalid literal fails the build.
+  Runtime strings keep going through `str::parse`.
+- Remove `From<&'static str>` for `EnvVariableValue`, which panicked at
+  runtime on an invalid value.
 
 ### Added
 

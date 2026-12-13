@@ -81,9 +81,9 @@ impl Config {
     ///     },
     ///     session: Session {
     ///         application_name: Some(ApplicationName::from_str("some-app").unwrap()),
-    ///         database: Database::from_static_or_panic("some-database"),
+    ///         database: consteval::literal!(Database, "some-database"),
     ///         password: Some(Password::from_str("some-password").unwrap()),
-    ///         user: User::from_static_or_panic("some-user"),
+    ///         user: consteval::literal!(User, "some-user"),
     ///     },
     ///     ssl_mode: SslMode::VerifyFull,
     ///     ssl_root_cert: Some(SslRootCert::File("/some.pem".into())),
@@ -212,8 +212,8 @@ mod tests {
     use crate::{Database, User};
     use std::str::FromStr;
 
-    const TEST_DATABASE: Database = Database::from_static_or_panic("some-database");
-    const TEST_USER: User = User::from_static_or_panic("some-user");
+    const TEST_DATABASE: Database = consteval::literal!(Database, "some-database");
+    const TEST_USER: User = consteval::literal!(User, "some-user");
 
     fn test_config(sqlx: Settings) -> Config {
         Config {

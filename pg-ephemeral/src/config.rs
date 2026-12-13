@@ -287,8 +287,8 @@ mod from_seed_tests {
         round_trip(SeedConfig::CsvFile {
             path: "data.csv".into(),
             table: pg_client::QualifiedTable {
-                schema: pg_client::identifier::Schema::from_static_or_panic("public"),
-                table: pg_client::identifier::Table::from_static_or_panic("t"),
+                schema: consteval::literal!(pg_client::identifier::Schema, "public"),
+                table: consteval::literal!(pg_client::identifier::Table, "t"),
             },
             delimiter: Some(';'),
         });
@@ -299,8 +299,8 @@ mod from_seed_tests {
         let starting = SeedConfig::CsvFile {
             path: "data.csv".into(),
             table: pg_client::QualifiedTable {
-                schema: pg_client::identifier::Schema::from_static_or_panic("public"),
-                table: pg_client::identifier::Table::from_static_or_panic("t"),
+                schema: consteval::literal!(pg_client::identifier::Schema, "public"),
+                table: consteval::literal!(pg_client::identifier::Table, "t"),
             },
             delimiter: None,
         };
@@ -311,8 +311,8 @@ mod from_seed_tests {
             SeedConfig::CsvFile {
                 path: "data.csv".into(),
                 table: pg_client::QualifiedTable {
-                    schema: pg_client::identifier::Schema::from_static_or_panic("public"),
-                    table: pg_client::identifier::Table::from_static_or_panic("t"),
+                    schema: consteval::literal!(pg_client::identifier::Schema, "public"),
+                    table: consteval::literal!(pg_client::identifier::Table, "t"),
                 },
                 delimiter: Some(','),
             }
@@ -779,12 +779,7 @@ mod test {
     ) -> pg_client::parameter::Map {
         entries
             .into_iter()
-            .map(|(name, value)| {
-                (
-                    pg_client::parameter::Name::from_static_or_panic(name),
-                    pg_client::parameter::Value::from_static_or_panic(value),
-                )
-            })
+            .map(|(name, value)| (name.parse().unwrap(), value.parse().unwrap()))
             .collect()
     }
 
