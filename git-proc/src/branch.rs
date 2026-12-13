@@ -39,8 +39,8 @@ mod tests {
 
     #[test]
     fn test_has_parents() {
-        assert!(!Branch::from_static_or_panic("main").has_parents());
-        assert!(Branch::from_static_or_panic("feature/login").has_parents());
+        assert!(!consteval::literal!(Branch, "main").has_parents());
+        assert!(consteval::literal!(Branch, "feature/login").has_parents());
     }
 
     #[test]
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn test_from_static_or_panic() {
-        let branch = Branch::from_static_or_panic("main");
+        let branch = consteval::literal!(Branch, "main");
         assert_eq!(branch.as_str(), "main");
     }
 

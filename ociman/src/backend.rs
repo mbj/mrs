@@ -1112,7 +1112,7 @@ pub mod resolve {
     use super::{Backend, Command, RootlessProbeError};
 
     const ENV_VARIABLE_NAME: cmd_proc::EnvVariableName =
-        cmd_proc::EnvVariableName::from_static_or_panic("OCIMAN_BACKEND");
+        consteval::literal!(cmd_proc::EnvVariableName, "OCIMAN_BACKEND");
 
     pub type Result = std::result::Result<Backend, Error>;
 

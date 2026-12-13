@@ -54,8 +54,8 @@ async fn test_ssl_parameter_conflict_rejected() {
             },
         );
     definition.parameters.insert(
-        pg_client::parameter::Name::from_static_or_panic("ssl"),
-        pg_client::parameter::Value::from_static_or_panic("off"),
+        consteval::literal!(pg_client::parameter::Name, "ssl"),
+        consteval::literal!(pg_client::parameter::Value, "off"),
     );
 
     let result = definition.with_container(async |_| {}).await;
@@ -85,7 +85,7 @@ fn test_config_multi_instance() {
             backend_selection: ociman::backend::Selection::Docker,
             instances: pg_ephemeral::InstanceMap::from([
                 (
-                    pg_ephemeral::InstanceName::from_static_or_panic("a"),
+                    consteval::literal!(pg_ephemeral::InstanceName, "a"),
                     pg_ephemeral::Instance {
                         application_name: None,
                         cache_registry: None,
@@ -100,7 +100,7 @@ fn test_config_multi_instance() {
                     }
                 ),
                 (
-                    pg_ephemeral::InstanceName::from_static_or_panic("b"),
+                    consteval::literal!(pg_ephemeral::InstanceName, "b"),
                     pg_ephemeral::Instance {
                         application_name: None,
                         cache_registry: None,
@@ -222,7 +222,7 @@ fn test_config_ssl() {
 #[tokio::test]
 async fn test_run_env() {
     const DATABASE_URL: cmd_proc::EnvVariableName =
-        cmd_proc::EnvVariableName::from_static_or_panic("DATABASE_URL");
+        consteval::literal!(cmd_proc::EnvVariableName, "DATABASE_URL");
 
     let backend = ociman::test_backend_setup!();
 

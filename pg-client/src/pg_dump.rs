@@ -49,9 +49,11 @@ impl RestrictKey {
     ///
     /// # Panics
     ///
-    /// Panics if the input is empty, exceeds 63 bytes, or contains non-alphanumeric bytes.
+    /// Panics if the input is empty, exceeds 63 bytes, or contains
+    /// non-alphanumeric bytes. Only the `consteval::Construct` impl calls
+    /// this, at compile time, so the panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_restrict_key(input) {
             Some(error) => panic!("{}", error.message()),
             None => Self(Cow::Borrowed(input)),
@@ -63,6 +65,20 @@ impl RestrictKey {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for RestrictKey {
+    type Raw = &'static str;
+}
+
+/// Creates a new restrict key from a literal, usually written as
+/// `consteval::literal!(RestrictKey, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if it is empty, exceeds 63 bytes, or contains non-alphanumeric
+/// bytes.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for RestrictKey {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl From<&RestrictKey> for RestrictKey {
@@ -401,7 +417,7 @@ mod tests {
 
     #[test]
     fn test_restrict_key_const() {
-        const KEY: RestrictKey = RestrictKey::from_static_or_panic("abc123");
+        const KEY: RestrictKey = consteval::literal!(RestrictKey, "abc123");
         assert_eq!(KEY.as_str(), "abc123");
     }
 

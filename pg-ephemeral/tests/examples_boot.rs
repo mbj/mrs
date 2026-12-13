@@ -17,7 +17,7 @@
 use std::path::Path;
 
 const NETWORK_OPT_IN_VAR: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("PG_EPHEMERAL_TEST_NETWORK");
+    consteval::literal!(cmd_proc::EnvVariableName, "PG_EPHEMERAL_TEST_NETWORK");
 const NETWORK_GATED_EXAMPLES: &[&str] = &["06-container-script-pg-cron"];
 
 #[tokio::test]

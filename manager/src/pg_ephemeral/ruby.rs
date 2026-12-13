@@ -15,11 +15,11 @@ pub enum BuildError {
 }
 
 const ENV_PG_EPHEMERAL_GEMSPEC_CONFIG: EnvVariableName =
-    EnvVariableName::from_static_or_panic("PG_EPHEMERAL_GEMSPEC_CONFIG");
+    consteval::literal!(EnvVariableName, "PG_EPHEMERAL_GEMSPEC_CONFIG");
 const ENV_PG_EPHEMERAL_GEM_SOURCE: EnvVariableName =
-    EnvVariableName::from_static_or_panic("PG_EPHEMERAL_GEM_SOURCE");
+    consteval::literal!(EnvVariableName, "PG_EPHEMERAL_GEM_SOURCE");
 const ENV_EXPECTED_PG_EPHEMERAL_VERSION: EnvVariableName =
-    EnvVariableName::from_static_or_panic("EXPECTED_PG_EPHEMERAL_VERSION");
+    consteval::literal!(EnvVariableName, "EXPECTED_PG_EPHEMERAL_VERSION");
 
 fn ruby_version() -> String {
     let version = pg_ephemeral::version();

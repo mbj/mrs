@@ -20,7 +20,7 @@ use std::process::Command;
 #[test]
 fn ring_is_not_compiled() {
     const CARGO: cmd_proc::EnvVariableName =
-        cmd_proc::EnvVariableName::from_static_or_panic("CARGO");
+        consteval::literal!(cmd_proc::EnvVariableName, "CARGO");
     let cargo = CARGO
         .read()
         .map_or_else(|_| "cargo".to_owned(), |value| value.as_str().to_owned());

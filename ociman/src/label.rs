@@ -75,10 +75,11 @@ impl Key {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if the input does not satisfy the key constraints.
+    /// Panics if the input does not satisfy the key constraints. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_key(input) {
             Ok(()) => {}
             Err(Error::KeyEmpty) => panic!("Label key cannot be empty"),
@@ -95,6 +96,19 @@ impl Key {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for Key {
+    type Raw = &'static str;
+}
+
+/// Validated label key from a literal, usually written as
+/// `consteval::literal!(Key, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the input does not satisfy the key constraints.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for Key {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl std::str::FromStr for Key {
@@ -120,10 +134,11 @@ impl Value {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if the input exceeds [`MAX_VALUE_LEN`] bytes.
+    /// Panics if the input exceeds [`MAX_VALUE_LEN`] bytes. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_value(input) {
             Ok(()) => {}
             Err(Error::ValueTooLong) => panic!("Label value exceeds maximum length"),
@@ -136,6 +151,19 @@ impl Value {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for Value {
+    type Raw = &'static str;
+}
+
+/// Validated label value from a literal, usually written as
+/// `consteval::literal!(Value, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the input exceeds [`MAX_VALUE_LEN`] bytes.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for Value {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl std::str::FromStr for Value {
@@ -569,7 +597,7 @@ mod tests {
 
     #[test]
     fn key_from_static_or_panic_is_const() {
-        const KEY: Key = Key::from_static_or_panic("pg-ephemeral.managed");
+        const KEY: Key = consteval::literal!(Key, "pg-ephemeral.managed");
         assert_eq!(KEY.as_str(), "pg-ephemeral.managed");
     }
 
@@ -587,13 +615,13 @@ mod tests {
 
     #[test]
     fn value_from_static_or_panic_is_const() {
-        const VALUE: Value = Value::from_static_or_panic("main");
+        const VALUE: Value = consteval::literal!(Value, "main");
         assert_eq!(VALUE.as_str(), "main");
     }
 
     #[test]
     fn cross_family_key_equality_container() {
-        let typed = Key::from_static_or_panic("pg-ephemeral.session");
+        let typed = consteval::literal!(Key, "pg-ephemeral.session");
         let raw: ContainerKey = ContainerKey::new("pg-ephemeral.session".into());
         assert_eq!(typed, raw);
         assert_eq!(raw, typed);
@@ -601,7 +629,7 @@ mod tests {
 
     #[test]
     fn cross_family_key_equality_image() {
-        let typed = Key::from_static_or_panic("pg-ephemeral.session");
+        let typed = consteval::literal!(Key, "pg-ephemeral.session");
         let raw: ImageKey = ImageKey::new("pg-ephemeral.session".into());
         assert_eq!(typed, raw);
         assert_eq!(raw, typed);
@@ -609,7 +637,7 @@ mod tests {
 
     #[test]
     fn cross_family_value_equality() {
-        let typed = Value::from_static_or_panic("main");
+        let typed = consteval::literal!(Value, "main");
         let raw: ContainerValue = ContainerValue::new("main".into());
         assert_eq!(typed, raw);
         assert_eq!(raw, typed);
@@ -623,18 +651,18 @@ mod tests {
             ContainerValue::new("main".into()),
         );
 
-        let key = Key::from_static_or_panic("pg-ephemeral.session");
-        let value = Value::from_static_or_panic("main");
+        let key = consteval::literal!(Key, "pg-ephemeral.session");
+        let value = consteval::literal!(Value, "main");
         assert_eq!(labels.get(&key).unwrap(), &value);
         assert!(labels.contains_key(&key));
 
-        let missing = Key::from_static_or_panic("other.key");
+        let missing = consteval::literal!(Key, "other.key");
         assert!(labels.get(&missing).is_none());
     }
 
     #[test]
     fn filter_display_key_only() {
-        let key = Key::from_static_or_panic("pg-ephemeral.session");
+        let key = consteval::literal!(Key, "pg-ephemeral.session");
         assert_eq!(
             Filter::key_only(&key).to_string(),
             "label=pg-ephemeral.session"
@@ -643,8 +671,8 @@ mod tests {
 
     #[test]
     fn filter_display_exact() {
-        let key = Key::from_static_or_panic("pg-ephemeral.session");
-        let value = Value::from_static_or_panic("main");
+        let key = consteval::literal!(Key, "pg-ephemeral.session");
+        let value = consteval::literal!(Value, "main");
         assert_eq!(
             Filter::exact(&key, &value).to_string(),
             "label=pg-ephemeral.session=main"
@@ -655,12 +683,12 @@ mod tests {
     fn map_preserves_ordering() {
         let mut map = Map::new();
         map.insert(
-            Key::from_static_or_panic("b.key"),
-            Value::from_static_or_panic("second"),
+            consteval::literal!(Key, "b.key"),
+            consteval::literal!(Value, "second"),
         );
         map.insert(
-            Key::from_static_or_panic("a.key"),
-            Value::from_static_or_panic("first"),
+            consteval::literal!(Key, "a.key"),
+            consteval::literal!(Value, "first"),
         );
 
         let collected: Vec<_> = map.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();

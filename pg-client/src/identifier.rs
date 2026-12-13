@@ -156,9 +156,11 @@ macro_rules! define_identifier_type {
             ///
             /// # Panics
             ///
-            /// Panics if the input is empty, exceeds [`MAX_LENGTH`], or contains NUL bytes.
+            /// Panics if the input is empty, exceeds [`MAX_LENGTH`], or contains NUL bytes. Only
+            /// the `consteval::Construct` impl calls this, at compile time, so the panic is
+            /// always a compile error.
             #[must_use]
-            pub const fn from_static_or_panic(input: &'static str) -> Self {
+            const fn from_static_or_panic(input: &'static str) -> Self {
                 Self(Identifier::from_static_or_panic(input))
             }
 
@@ -167,6 +169,19 @@ macro_rules! define_identifier_type {
             pub fn as_str(&self) -> &str {
                 self.0.as_str()
             }
+        }
+
+        impl ::consteval::FromLiteral for $name {
+            type Raw = &'static str;
+        }
+
+        /// Creates a new value from a literal, usually written as
+        /// `consteval::literal!(Type, "…")`.
+        ///
+        /// The literal is validated at compile time wherever `literal!` is used: the build
+        /// fails if it is empty, exceeds [`MAX_LENGTH`], or contains NUL bytes.
+        impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for $name {
+            const VALUE: Self = Self::from_static_or_panic(L::VALUE);
         }
 
         impl Display for $name {

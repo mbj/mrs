@@ -32,10 +32,11 @@ impl ContainerName {
     ///
     /// # Panics
     ///
-    /// Panics at compile time when used in a `const` context, or at runtime
-    /// otherwise, if the input does not satisfy the container-name rules.
+    /// Panics if the input does not satisfy the container-name rules. Only the
+    /// `consteval::Construct` impl calls this, at compile time, so the
+    /// panic is always a compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_container_name(input) {
             Ok(()) => {}
             Err(ContainerNameError::Empty) => panic!("Container name cannot be empty"),
@@ -54,6 +55,19 @@ impl ContainerName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for ContainerName {
+    type Raw = &'static str;
+}
+
+/// Validated container name from a literal, usually written as
+/// `consteval::literal!(ContainerName, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if the input does not satisfy the container-name rules.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for ContainerName {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl std::str::FromStr for ContainerName {
@@ -1515,7 +1529,7 @@ mod tests {
 
     #[test]
     fn container_name_from_static_or_panic_is_const() {
-        const NAME: ContainerName = ContainerName::from_static_or_panic("pg-ephemeral.main");
+        const NAME: ContainerName = consteval::literal!(ContainerName, "pg-ephemeral.main");
         assert_eq!(NAME.as_str(), "pg-ephemeral.main");
     }
 

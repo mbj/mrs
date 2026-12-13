@@ -22,6 +22,7 @@ aws-lc-rs.workspace = true
 clap.workspace = true
 cmd-proc.workspace = true
 comfy-table.workspace = true
+consteval.workspace = true
 env_logger.workspace = true
 git-proc.workspace = true
 hex.workspace = true

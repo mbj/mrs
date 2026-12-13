@@ -298,7 +298,7 @@ Environment variable names are validated via `EnvVariableName`:
 - **Cannot be empty** - an empty name is meaningless
 - **Cannot contain `=`** - the OS uses `=` as separator between name and value; a name containing `=` corrupts the environment block
 
-`std::process::Command::env()` silently accepts invalid names, causing mysterious runtime failures. `EnvVariableName` catches errors at compile time (when `from_static_or_panic` is used in a `const` context) or parse time (`FromStr`).
+`std::process::Command::env()` silently accepts invalid names, causing mysterious runtime failures. `EnvVariableName` catches errors at compile time (`consteval::literal!`) or parse time (`FromStr`).
 
 ```rust
 #[tokio::main(flavor = "current_thread")]
@@ -306,7 +306,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     use cmd_proc::{Command, EnvVariableName};
 
     // Compile-time validated (panics at compile time if invalid)
-    const MY_VAR: EnvVariableName = EnvVariableName::from_static_or_panic("MY_VAR");
+    const MY_VAR: EnvVariableName = consteval::literal!(EnvVariableName, "MY_VAR");
     let output = Command::new("sh")
         .arguments(["-c", "echo $MY_VAR"])
         .env(&MY_VAR, "hello")
@@ -316,8 +316,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Set multiple variables from an iterator
     let vars = [
-        (EnvVariableName::from_static_or_panic("FOO"), "1"),
-        (EnvVariableName::from_static_or_panic("BAR"), "2"),
+        (consteval::literal!(EnvVariableName, "FOO"), "1"),
+        (consteval::literal!(EnvVariableName, "BAR"), "2"),
     ];
     Command::new("sh")
         .arguments(["-c", "true"])
@@ -325,7 +325,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .run().await?;
 
     // Remove a variable from the child environment
-    const PATH: EnvVariableName = EnvVariableName::from_static_or_panic("PATH");
+    const PATH: EnvVariableName = consteval::literal!(EnvVariableName, "PATH");
     Command::new("sh")
         .arguments(["-c", "true"])
         .env_remove(&PATH)

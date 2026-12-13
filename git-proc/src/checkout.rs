@@ -5,7 +5,7 @@
 //!
 //! ```
 //! use git_proc::{Build, branch::Branch, checkout};
-//! let main = Branch::from_static_or_panic("main");
+//! let main = consteval::literal!(Branch, "main");
 //! let _cmd = checkout::new().commit_ish(&main).build();
 //! ```
 //!
@@ -22,8 +22,8 @@
 //!
 //! ```compile_fail
 //! use git_proc::{branch::Branch, checkout, tag::Tag};
-//! let b = Branch::from_static_or_panic("main");
-//! let t = Tag::from_static_or_panic("v1.0.0");
+//! let b = consteval::literal!(Branch, "main");
+//! let t = consteval::literal!(Tag, "v1.0.0");
 //! let _ = checkout::new().commit_ish(&b).commit_ish(&t);
 //! ```
 

@@ -1,7 +1,7 @@
 use git_proc::Build;
 
 const GIT_COMMITTER_DATE: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GIT_COMMITTER_DATE");
+    consteval::literal!(cmd_proc::EnvVariableName, "GIT_COMMITTER_DATE");
 
 /// Test images, re-exported from the shared source of truth in
 /// `ociman::testing` (also used by the pre-pull setup script).

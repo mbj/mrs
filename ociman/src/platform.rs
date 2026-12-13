@@ -22,7 +22,7 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 const GITHUB_ACTIONS: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("GITHUB_ACTIONS");
+    consteval::literal!(cmd_proc::EnvVariableName, "GITHUB_ACTIONS");
 
 /// Check if the current platform supports container operations
 ///

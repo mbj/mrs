@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn test_from_static_or_panic() {
-        let id = CommitId::from_static_or_panic(SHA1);
+        let id = consteval::literal!(CommitId, SHA1);
         assert_eq!(id.as_str(), SHA1);
     }
 

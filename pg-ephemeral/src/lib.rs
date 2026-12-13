@@ -1,4 +1,7 @@
 pub mod cache_lock;
+#[doc(hidden)]
+pub use consteval;
+
 pub mod certificate;
 pub mod cli;
 pub mod config;
@@ -30,7 +33,7 @@ pub(crate) const UNSPECIFIED_IP: std::net::IpAddr =
 pub(crate) const LOCALHOST_HOST_ADDR: pg_client::config::HostAddr =
     pg_client::config::HostAddr::new(LOCALHOST_IP);
 pub(crate) const ENV_DATABASE_URL: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("DATABASE_URL");
+    consteval::literal!(cmd_proc::EnvVariableName, "DATABASE_URL");
 
 #[must_use]
 pub fn version() -> &'static semver::Version {
@@ -125,9 +128,11 @@ impl InstanceName {
     /// # Panics
     ///
     /// Panics if the input is empty, contains non-alphanumeric/dash characters,
-    /// or starts/ends with a dash.
+    /// or starts/ends with a dash. Only the `consteval::Construct` impl
+    /// and [`Self::MAIN`] call this, at compile time, so the panic is always a
+    /// compile error.
     #[must_use]
-    pub const fn from_static_or_panic(input: &'static str) -> Self {
+    const fn from_static_or_panic(input: &'static str) -> Self {
         match validate_instance_name(input) {
             Some(error) => panic!("{}", error.message()),
             None => Self(std::borrow::Cow::Borrowed(input)),
@@ -139,6 +144,20 @@ impl InstanceName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+impl ::consteval::FromLiteral for InstanceName {
+    type Raw = &'static str;
+}
+
+/// Creates a new instance name from a literal, usually written as
+/// `consteval::literal!(InstanceName, "…")`.
+///
+/// The literal is validated at compile time wherever `literal!` is used: the
+/// build fails if it is empty, contains non-alphanumeric/dash characters, or
+/// starts/ends with a dash.
+impl<L: ::consteval::Literal<&'static str>> ::consteval::Construct<L> for InstanceName {
+    const VALUE: Self = Self::from_static_or_panic(L::VALUE);
 }
 
 impl std::default::Default for InstanceName {

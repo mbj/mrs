@@ -1,5 +1,5 @@
 const RUST_BACKTRACE: cmd_proc::EnvVariableName =
-    cmd_proc::EnvVariableName::from_static_or_panic("RUST_BACKTRACE");
+    consteval::literal!(cmd_proc::EnvVariableName, "RUST_BACKTRACE");
 
 #[tokio::test]
 async fn test_backtrace_contains_file_paths() {

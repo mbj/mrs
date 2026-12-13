@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- `decoder::Token::from_static_or_panic` is no longer public: outside a
+  `const` it panicked at runtime on an invalid value. Use
+  `consteval::literal!(Type, "text")` instead: it validates the text at
+  compile time wherever it is used, so an invalid literal fails the build.
+  Runtime strings keep going through `str::parse`.
+
 ### Changed
 
 - Raised minimum supported Rust version to 1.100.

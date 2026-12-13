@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+- `from_static_or_panic` on the identifier types, `parameter::Name`,
+  `parameter::Value` and `pg_dump::RestrictKey` is no longer public: outside a
+  `const` it panicked at runtime on an invalid value. Use
+  `consteval::literal!(Type, "text")` instead: it validates the text at
+  compile time wherever it is used, so an invalid literal fails the build.
+  Runtime strings keep going through `str::parse`.
+- Remove `From<&'static str>` for `parameter::Name` and `parameter::Value`,
+  which panicked at runtime on an invalid string.
+
 ### Changed
 
 - Raised minimum supported Rust version to 1.100.

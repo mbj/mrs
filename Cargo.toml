@@ -2,10 +2,10 @@
 members = [
   "cloud-sql-connector",
   "cmd-proc",
+  "consteval",
   "git-proc",
   "greenhell",
   "manager",
-  "typed-reqwest",
   "mlambda",
   "mmigration",
   "ociman",
@@ -15,6 +15,7 @@ members = [
   "stratosphere",
   "stratosphere-core",
   "stratosphere-generator",
+  "typed-reqwest",
   "wtt",
 ]
 
@@ -35,6 +36,7 @@ chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.6", features = ["derive"] }
 cmd-proc = { version = "0.7.0", path = "cmd-proc" }
 comfy-table = "7"
+consteval = { version = "1.0.0", path = "consteval" }
 env_logger = "0.11"
 git-proc = { version = "0.7.0", path = "git-proc" }
 google-cloud-auth = "1"
