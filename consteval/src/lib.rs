@@ -62,3 +62,7 @@ macro_rules! literal {
         }
     };
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../tests/literal-scope.md")]
+mod literal_scope {}
