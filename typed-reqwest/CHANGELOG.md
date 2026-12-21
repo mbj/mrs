@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `ContentTypes::any_raw()` sets a default decoder that hands the
+  `reqwest::Response` back with its body unread. It answers where the default of
+  `any()` answers: a response without a `Content-Type`, and a response whose
+  `Content-Type` no matcher matches. As with `add_raw()`, the body is neither
+  bounded by the configured maximum buffered size, nor buffered, nor drained.
+
 ### Breaking Changes
 
 - `decoder::Token::from_static_or_panic` is no longer public: outside a

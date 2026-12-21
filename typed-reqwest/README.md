@@ -77,13 +77,19 @@ disk, or a response handed whole to another library. `ContentTypes::add_raw`
 and `ContentTypes::add_raw_match` register a decoder that returns the
 `reqwest::Response` itself.
 
-Raw decoding keeps the first two defaults above and drops the rest. The status
-code must still be one you declared, and the `Content-Type` must still match a
-matcher you registered — so a `500` serving an HTML error page is rejected
-before anything reaches your code. Past that point the body is yours: it is not
-buffered, not bounded by `buffered_body_max_size`, and not drained, so apply
-your own limit while reading it. A raw response dropped unread discards its
-connection rather than returning it to the pool.
+Raw decoding through a matcher keeps the first two defaults above and drops the
+rest. The status code must still be one you declared, and the `Content-Type`
+must still match a matcher you registered — so a `500` serving an HTML error
+page is rejected before anything reaches your code. Past that point the body is
+yours: it is not buffered, not bounded by `buffered_body_max_size`, and not
+drained, so apply your own limit while reading it. A raw response dropped unread
+discards its connection rather than returning it to the pool.
+
+`ContentTypes::any_raw` sets a raw decoder as the default of a status code and
+keeps the first default alone. The status code must still be one you declared,
+but a response without a `Content-Type`, or with one that no matcher you
+registered matches, is handed over as well. Use it for a body you stream
+whatever its media type.
 
 ## Example
 
