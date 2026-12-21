@@ -714,6 +714,13 @@ impl<T: 'static> ContentTypes<T> {
         self.default = Some(BodyDecoder::body_only(body_fn));
     }
 
+    pub fn any_raw(
+        &mut self,
+        response_fn: impl Fn(reqwest::Response) -> Result<T> + Send + Sync + 'static,
+    ) {
+        self.default = Some(BodyDecoder::raw(response_fn));
+    }
+
     /// Sets a default handler that returns a constant value for any content type.
     pub fn constant(&mut self, value: T)
     where
@@ -1271,6 +1278,72 @@ mod tests {
                 content_type: HeaderValue::from_static("text/plain")
             }
         );
+    }
+
+    #[tokio::test]
+    async fn decode_raw_default_hands_over_response_without_content_type() {
+        let decoder: Response<reqwest::Response> = Response::build()
+            .buffered_body_max_size(0)
+            .status_code(http::StatusCode::OK, |content_types| {
+                content_types.any_raw(Ok);
+            })
+            .finish();
+
+        let response: reqwest::Response = http::Response::builder()
+            .status(http::StatusCode::OK)
+            .body("payload")
+            .unwrap()
+            .into();
+
+        let raw = decoder.decode(response).await.unwrap();
+
+        assert_eq!(raw.status(), http::StatusCode::OK);
+        assert_eq!(raw.bytes().await.unwrap().as_ref(), b"payload");
+    }
+
+    fn raw_default_with_json_matcher() -> Response<String> {
+        Response::build()
+            .status_code(http::StatusCode::OK, |content_types| {
+                content_types.any_raw(|_response| Ok("default".to_string()));
+                content_types.add_match(PrimaryType::APPLICATION, SecondaryType::JSON, |_body| {
+                    Ok("matched".to_string())
+                });
+            })
+            .finish()
+    }
+
+    #[tokio::test]
+    async fn decode_raw_default_hands_over_unmatched_content_type() {
+        let response: reqwest::Response = http::Response::builder()
+            .status(http::StatusCode::OK)
+            .header(http::header::CONTENT_TYPE, "text/plain")
+            .body("payload")
+            .unwrap()
+            .into();
+
+        let result = raw_default_with_json_matcher()
+            .decode(response)
+            .await
+            .unwrap();
+
+        assert_eq!(result, "default");
+    }
+
+    #[tokio::test]
+    async fn decode_matcher_wins_over_raw_default() {
+        let response: reqwest::Response = http::Response::builder()
+            .status(http::StatusCode::OK)
+            .header(http::header::CONTENT_TYPE, "application/json")
+            .body("payload")
+            .unwrap()
+            .into();
+
+        let result = raw_default_with_json_matcher()
+            .decode(response)
+            .await
+            .unwrap();
+
+        assert_eq!(result, "matched");
     }
 
     #[tokio::test]
